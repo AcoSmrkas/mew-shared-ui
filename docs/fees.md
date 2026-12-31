@@ -14,19 +14,19 @@ No key and no extra headers; it works from any website. For a wallet without a t
 ```json
 {
 	"tier": 0,
-	"usdPerErg": 0.152135,
+	"usdPerErg": 0.151398,
 	"fees": {
-		"mint": { "usd": 1, "nanoErg": 6573100000 },
-		"burn": { "usd": 0.3, "nanoErg": 1972000000 },
-		"airdrop": { "usd": 1, "nanoErg": 6573100000, "perAddressUsd": 0.01, "perAddressNanoErg": 65800000 },
-		"merge": { "usd": 0.1, "nanoErg": 657400000 },
-		"list": { "usd": 0.1, "nanoErg": 657400000 },
+		"mint": { "usd": 1, "nanoErg": 6605100000 },
+		"burn": { "usd": 0.3, "nanoErg": 1981600000 },
+		"airdrop": { "usd": 1, "nanoErg": 6605100000, "perAddressUsd": 0.01, "perAddressNanoErg": 66100000 },
+		"merge": { "usd": 0.1, "nanoErg": 660600000 },
+		"list": { "usd": 0.1, "nanoErg": 660600000 },
 		"cancel": { "usd": 0, "nanoErg": 0 },
-		"sale": { "percent": 3, "minUsd": 0.1, "minNanoErg": 657400000 },
-		"bankSwap": { "percent": 0.1, "minUsd": 0.3, "minNanoErg": 1972000000 },
-		"dexSwap": { "percent": 0.5, "minUsd": 0.3, "minNanoErg": 1972000000 },
-		"campaign": { "usd": 15, "nanoErg": 98596400000 },
-		"withdrawDelegation": { "usd": 0.3, "nanoErg": 1972000000 }
+		"sale": { "percent": 3, "minUsd": 0.1, "minNanoErg": 660600000 },
+		"bankSwap": { "percent": 0.1, "minUsd": 0.3, "minNanoErg": 1981600000 },
+		"dexSwap": { "percent": 0.5, "minUsd": 0.3, "minNanoErg": 1981600000 },
+		"campaign": { "usd": 5, "nanoErg": 33025500000 },
+		"withdrawDelegation": { "usd": 0.3, "nanoErg": 1981600000 }
 	}
 }
 ```
@@ -117,7 +117,7 @@ export const fees = createFees(connected_wallet_address); // a store with the ad
 ```
 
 ```svelte
-<p>Mint fee: {feeText($fees?.mint)}</p> <!-- 6.5731 ERG ($1.00), or Free -->
+<p>Mint fee: {feeText($fees?.mint)}</p> <!-- 6.6051 ERG ($1.00), or Free -->
 ```
 
 ```js
