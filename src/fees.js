@@ -74,3 +74,41 @@ export function feeText(fee) {
 	if (!fee.nanoErg) return 'Free';
 	return `${fee.nanoErg / 1e9} ERG ($${fee.usd.toFixed(fee.usd < 0.01 ? 3 : 2)})`;
 }
+
+/** A percentage of an amount in nanoERG (a bigint), or the smallest fee when that is more. */
+export function percentFee(nanoErg, { percent, minNanoErg }) {
+	const share = (nanoErg * BigInt(Math.round(percent * 1000))) / 100_000n;
+	const least = BigInt(minNanoErg);
+	return share > least ? share : least;
+}
+
+const SMALLEST_BOX = 1_000_000n; // 0.001 ERG
+
+/**
+ * What our output of a Mew Mart sale holds. Its contract takes feeNum / 100,000 (the listing's R6) of
+ * everything in paid, [{ tokenId, amount }] with ERG as 'ERG'. When that is worth less than the least we
+ * charge, the buyer adds the rest in ERG: onTop. about(tokenId) gives a token's { usd, decimals }. The
+ * price we show will do here: it only decides how much of a few cents is missing, and without one all is.
+ */
+export function saleFee(paid, feeNum, { sale, usdPerErg }, about = () => undefined) {
+	const parts = paid.map(({ tokenId, amount }) => ({
+		tokenId,
+		amount: (BigInt(amount) * BigInt(feeNum) + 99_999n) / 100_000n
+	}));
+
+	const worth = ({ tokenId, amount }) => {
+		if (tokenId === 'ERG') return amount;
+		const { usd, decimals } = about(tokenId) ?? {};
+		const nanoErg = Math.round(((Number(amount) / 10 ** decimals) * usd * 1e9) / usdPerErg);
+		return Number.isFinite(nanoErg) ? BigInt(nanoErg) : 0n;
+	};
+	const missing = parts.reduce((rest, part) => rest - worth(part), BigInt(sale.minNanoErg));
+	const onTop = missing > 0n ? missing : 0n;
+
+	const inErg = parts.reduce((sum, { tokenId, amount }) => (tokenId === 'ERG' ? sum + amount : sum), onTop);
+	return {
+		nanoErg: inErg > SMALLEST_BOX ? inErg : SMALLEST_BOX,
+		tokens: parts.filter(({ tokenId, amount }) => tokenId !== 'ERG' && amount > 0n),
+		onTop
+	};
+}
