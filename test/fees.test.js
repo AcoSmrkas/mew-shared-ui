@@ -1,7 +1,7 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { get, writable } from 'svelte/store';
-import { createFees, feeText, loadFees } from '../src/fees.js';
+import { createFees, feeText, loadFees, percentFee, saleFee } from '../src/fees.js';
 
 const A = '9hS5LZHKHwzJGwQnWSSqLXT6WFbSaAwJqyt2wU3koHQFTcUwmq4';
 const B = '9hpu8DGHQSE4Myea9DkimHpWBvBu8AMwLBSuNcuS4HNBE2TAQno';
@@ -145,4 +145,57 @@ test('says a fee in ERG and dollars', () => {
 	assert.equal(feeText({ usd: 15, nanoErg: 98376200000 }), '98.3762 ERG ($15.00)');
 	assert.equal(feeText({ usd: 0, nanoErg: 0 }), 'Free');
 	assert.equal(feeText(undefined), '…');
+});
+
+const ERG = 1_000_000_000n;
+const fees = { usdPerErg: 0.15, sale: { percent: 3, minNanoErg: 654_200_000 } };
+const free = { usdPerErg: 0.15, sale: { percent: 2, minNanoErg: 0 } };
+
+test('a percentage is charged once it is more than the smallest fee', () => {
+	const swap = { percent: 0.5, minNanoErg: 1_962_600_000 };
+	assert.equal(percentFee(1000n * ERG, swap), 5n * ERG);
+	assert.equal(percentFee(ERG, swap), 1_962_600_000n);
+	assert.equal(percentFee(0n, swap), 1_962_600_000n);
+	assert.equal(percentFee(1000n * ERG, { percent: 0.35, minNanoErg: 0 }), 3_500_000_000n);
+	assert.equal(percentFee(1000n * ERG, { percent: 0, minNanoErg: 0 }), 0n);
+});
+
+test('a sale pays the percentage of its contract, and a small one is topped up', () => {
+	const sale = (amount, list = fees, percent = 3000) => saleFee([{ tokenId: 'ERG', amount }], percent, list);
+	assert.deepEqual(sale(100n * ERG), { nanoErg: 3n * ERG, tokens: [], onTop: 0n });
+	assert.deepEqual(sale(ERG), { nanoErg: 654_200_000n, tokens: [], onTop: 624_200_000n });
+	// The contracts round down: ours is rounded up, and a box holds at least 0.001 ERG.
+	assert.deepEqual(sale(1_000_000_001n, free, 2000n), { nanoErg: 20_000_001n, tokens: [], onTop: 0n });
+	assert.deepEqual(sale(1n, free, 2000n), { nanoErg: 1_000_000n, tokens: [], onTop: 0n });
+});
+
+test('a fee in tokens counts at the price we show, and not at all without one', () => {
+	const T = 'b'.repeat(64);
+	const sale = (amount, about, list = fees) => saleFee([{ tokenId: T, amount }], 3000n, list, about);
+	const dollar = () => ({ usd: 1, decimals: 2 });
+	// 3% of $1.00 is 3 cents = 0.2 ERG.
+	assert.deepEqual(sale('100', dollar), {
+		nanoErg: 454_200_000n,
+		tokens: [{ tokenId: T, amount: 3n }],
+		onTop: 454_200_000n
+	});
+	assert.deepEqual(sale(100_000n, dollar), { nanoErg: 1_000_000n, tokens: [{ tokenId: T, amount: 3000n }], onTop: 0n });
+	for (const about of [undefined, () => undefined, () => ({ usd: undefined, decimals: 2 }), () => ({ usd: 1 })])
+		assert.equal(sale(100_000n, about).onTop, 654_200_000n);
+	assert.equal(sale(100n, undefined, free).onTop, 0n);
+	// The biggest amount a token can have
+	assert.equal(sale(9_223_372_036_854_775_807n, dollar).tokens[0].amount, 276_701_161_105_643_275n);
+});
+
+test('an offer pays on everything it holds', () => {
+	const paid = [
+		{ tokenId: 'ERG', amount: ERG },
+		{ tokenId: 'c'.repeat(64), amount: 100 },
+		{ tokenId: 'd'.repeat(64), amount: 0n }
+	];
+	assert.deepEqual(saleFee(paid, 3000, fees, () => ({ usd: 1, decimals: 2 })), {
+		nanoErg: 454_200_000n,
+		tokens: [{ tokenId: 'c'.repeat(64), amount: 3n }],
+		onTop: 424_200_000n
+	});
 });
