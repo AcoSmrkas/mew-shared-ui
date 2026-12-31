@@ -8,7 +8,10 @@ export const EXPLORER_URL = `${CHAIN_URL}/explorer`;
 const TEMP_TTL_MS = 10 * 60 * 1000;
 const RETRY_MS = 1500;
 
-/** Asks the gateway, once more after a hiccup: it restarts in about a second. */
+/**
+ * Asks the gateway, once more after a hiccup: it restarts in about a second. The dApps show an
+ * error's message to the user, so it is plain; status and path are for the console.
+ */
 function reader({ base, parse, fetchImpl, retryMs }) {
 	return async function read(path) {
 		for (let attempt = 0; ; attempt++) {
@@ -16,13 +19,16 @@ function reader({ base, parse, fetchImpl, retryMs }) {
 			try {
 				// No custom headers: they make the browser ask for permission first.
 				response = await fetchImpl(base + path, { cache: 'no-store' });
-			} catch (error) {
-				if (attempt) throw error;
+			} catch {
+				// No answer at all: like a failed one.
 			}
 			if (response?.ok) return parse(await response.text());
 			const worthRetry = !response || response.status >= 500 || response.status === 429;
 			if (attempt || !worthRetry) {
-				throw Object.assign(new Error(`${path}: HTTP ${response.status}`), { status: response.status });
+				throw Object.assign(new Error("The blockchain can't be read right now. Try again in a minute."), {
+					status: response?.status ?? 0,
+					path
+				});
 			}
 			await new Promise((resolve) => setTimeout(resolve, retryMs));
 		}
@@ -122,16 +128,19 @@ export function createExplorer({
 		return fullHeight;
 	}
 
-	/** The wallet's spendable boxes, with registers as the text a transaction needs. */
-	async function fetchBoxes(address) {
-		const { items } = await wallet.fetchWalletBoxes(address);
-		for (const box of items) {
+	/** { items, height }: what the wallet can spend, with registers as the text a transaction needs. */
+	async function fetchWalletBoxes(address) {
+		const answer = await wallet.fetchWalletBoxes(address);
+		for (const box of answer.items) {
 			for (const [name, register] of Object.entries(box.additionalRegisters ?? {})) {
 				if (register?.serializedValue) box.additionalRegisters[name] = register.serializedValue;
 			}
 		}
-		return items;
+		return answer;
 	}
+
+	/** Only the boxes. */
+	const fetchBoxes = async (address) => (await fetchWalletBoxes(address)).items;
 
 	/** One page of a contract's unspent boxes: { items, total }. */
 	async function fetchContractBoxes(address, { offset = 0, limit = 100 } = {}) {
@@ -149,5 +158,14 @@ export function createExplorer({
 		}
 	}
 
-	return { ...wallet, read, fetchConfirmedBalance, getBlockHeight, fetchBoxes, fetchContractBoxes, fetchTx };
+	return {
+		...wallet,
+		read,
+		fetchConfirmedBalance,
+		getBlockHeight,
+		fetchWalletBoxes,
+		fetchBoxes,
+		fetchContractBoxes,
+		fetchTx
+	};
 }

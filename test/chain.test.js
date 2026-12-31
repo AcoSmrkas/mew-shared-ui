@@ -75,10 +75,10 @@ test('a restart is retried once, a refusal is not', async () => {
 		assert.equal(g.calls.length, 2);
 	}
 	const bad = gateway([400]);
-	await assert.rejects(createWalletClient({ fetchImpl: bad.fetchImpl, retryMs: 1 }).fetchWalletBoxes(A), /HTTP 400/);
+	await assert.rejects(createWalletClient({ fetchImpl: bad.fetchImpl, retryMs: 1 }).fetchWalletBoxes(A), { status: 400 });
 	assert.equal(bad.calls.length, 1);
 	const down = gateway([new TypeError('Failed to fetch')]);
-	await assert.rejects(createWalletClient({ fetchImpl: down.fetchImpl, retryMs: 1 }).fetchWalletBoxes(A), /Failed to fetch/);
+	await assert.rejects(createWalletClient({ fetchImpl: down.fetchImpl, retryMs: 1 }).fetchWalletBoxes(A), { status: 0, message: /blockchain/ });
 	assert.equal(down.calls.length, 2);
 });
 
@@ -105,7 +105,7 @@ test('height: from the node, and an error when unknown', async () => {
 	const e = explorer([{ fullHeight: 1950174, headersHeight: 1950175 }]);
 	assert.equal(await e.getBlockHeight(), 1950174);
 	assert.equal(e.calls[0].url, `${CHAIN_URL}/info`);
-	await assert.rejects(explorer([503]).getBlockHeight(), /HTTP 503/);
+	await assert.rejects(explorer([503]).getBlockHeight(), { status: 503 });
 	await assert.rejects(explorer([{}]).getBlockHeight(), /height/);
 });
 
@@ -123,7 +123,7 @@ test('fetchBoxes: registers become the serialized text a transaction needs', asy
 	const boxes = await e.fetchBoxes(A);
 	assert.deepEqual(boxes[0].additionalRegisters, { R4: '0e01', R5: '0402' });
 	assert.deepEqual(boxes.map((b) => b.boxId), ['a', 'b', 'c']);
-	await assert.rejects(explorer([503]).fetchBoxes(A), /HTTP 503/);
+	await assert.rejects(explorer([503]).fetchBoxes(A), { status: 503 });
 });
 
 test('contract boxes: a page of them and how many there are', async () => {
@@ -133,7 +133,7 @@ test('contract boxes: a page of them and how many there are', async () => {
 	assert.equal(page.items[0].value, '5');
 	assert.equal(page.items[0].assets[0].amount, '7');
 	assert.equal(e.calls[0].url, `${EXPLORER_URL}/api/v1/boxes/unspent/byAddress/contract?offset=20&limit=10`);
-	await assert.rejects(explorer([500]).fetchContractBoxes('contract'), /HTTP 500/);
+	await assert.rejects(explorer([500]).fetchContractBoxes('contract'), { status: 500 });
 });
 
 test('a transaction: its content, or null when nobody has it', async () => {
@@ -141,7 +141,7 @@ test('a transaction: its content, or null when nobody has it', async () => {
 	assert.equal((await e.fetchTx('tx')).outputs[0].boxId, 'a');
 	assert.equal(e.calls[0].url, `${EXPLORER_URL}/api/v1/transactions/tx`);
 	assert.equal(await explorer([404]).fetchTx('tx'), null);
-	await assert.rejects(explorer([503]).fetchTx('tx'), /HTTP 503/);
+	await assert.rejects(explorer([503]).fetchTx('tx'), { status: 503 });
 });
 
 test('friendlyBox: a copy with amounts as text, whatever number type came in', () => {
