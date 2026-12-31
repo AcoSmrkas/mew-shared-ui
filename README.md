@@ -80,7 +80,7 @@ Plain JavaScript modules, each imported on its own. A fix here reaches a dApp wh
 | `mew-shared-ui/chain` | Reads the chain through chain.mewfinance.com: `createExplorer({ parse })` for a wallet's spendable boxes, a contract's boxes, a transaction, a balance and the height; `createWalletClient` for the boxes alone |
 | `mew-shared-ui/wallet` | `createWallet(app)`: connect, restore after a reload, change address, disconnect. Nautilus, ErgoPay and Cardano wallets |
 | `mew-shared-ui/ergopay` | `createErgoPay({ onAddress, onTx, onError })`: sign in or pay with a phone; `drawQrCode` |
-| `mew-shared-ui/fees` | `createFees(address)`: what we charge, in ERG, for the connected wallet; `feeText` to show it; `percentFee` and `saleFee` for a swap and a Mew Mart sale |
+| `mew-shared-ui/fees` | `createFees(address)`: what we charge, in ERG, for the connected wallet; `feeText` to show it; `percentFee` and `saleFee` for a swap and a Mew Mart sale. [How to use the fees in any app](docs/fees.md) |
 | `mew-shared-ui/names` | Mew Names in lists and address fields |
 | `mew-shared-ui/prices` | ERG and token prices to show; `createPriceList` for lookups while drawing |
 | `mew-shared-ui/tier` | `loadMewTier(address)` |
