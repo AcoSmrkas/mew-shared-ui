@@ -47,7 +47,7 @@
 		border-style: solid;
 		border-radius: 0.5rem;
 		background: transparent;
-		color: #d1d1d1;
+		color: var(--window-text, #d1d1d1);
 	}
 	dialog::backdrop {
 		background: rgba(0, 0, 0, 0.3);
@@ -60,7 +60,7 @@
 	h2 {
 		margin: 0;
 		padding-bottom: 0.5rem;
-		color: #fff;
+		color: var(--window-title, #fff);
 		font-family: inherit;
 		font-size: 1.5rem;
 		font-weight: 700;

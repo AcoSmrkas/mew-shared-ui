@@ -4,7 +4,7 @@ Code, styles and Svelte components shared by the Mew dApps.
 Source only: no build, no install scripts. Components use Svelte 4 syntax and work in Svelte 4 and 5.
 
 ```sh
-npm i github:AcoSmrkas/mew-shared-ui#v0.3.0
+npm i github:AcoSmrkas/mew-shared-ui#v0.3.1
 ```
 
 ## Styles
@@ -120,7 +120,8 @@ The windows for it. They take their colours and buttons from the dApp:
 ```
 
 `choosing` shows the wallets, `changing` the addresses of the connected one, `cardano={['eternl', 'lace']}` adds a tab
-with Cardano wallets. The icons are the dApp's `static/wallets/*`. `Window` is the empty window under both.
+with Cardano wallets. The icons are the dApp's `static/wallets/*`. `onReady` runs when the ErgoPay code is on screen.
+`Window` is the empty window under both; a light theme sets `--window-title` (`#fff`) and `--window-text` (`#d1d1d1`).
 
 ## Tests
 
