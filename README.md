@@ -1,10 +1,10 @@
 # mew-shared-ui
 
-Styles and Svelte components shared by the Mew dApps, taken from mart.mewfinance.com.
+Code, styles and Svelte components shared by the Mew dApps.
 Source only: no build, no install scripts. Components use Svelte 4 syntax and work in Svelte 4 and 5.
 
 ```sh
-npm i github:AcoSmrkas/mew-shared-ui#v0.1.6
+npm i github:AcoSmrkas/mew-shared-ui#v0.3.0
 ```
 
 ## Styles
@@ -70,3 +70,51 @@ The menu button has no colour of its own; set `.navbar-toggler { color: ... }` i
 
 The Footer renders the link-columns block only when `columns` is non-empty or the default slot is used, so
 `<Footer />` alone is just the copyright strip.
+
+## Code
+
+Plain JavaScript modules, each imported on its own. A fix here reaches a dApp when its version of this package goes up.
+
+| Module | What it does |
+|---|---|
+| `mew-shared-ui/chain` | Reads the chain through chain.mewfinance.com: `createExplorer({ parse })` for a wallet's spendable boxes, a contract's boxes, a transaction, a balance and the height; `createWalletClient` for the boxes alone |
+| `mew-shared-ui/wallet` | `createErgoWallet(app)`: connect, restore after a reload, disconnect. Extensions and ErgoPay |
+| `mew-shared-ui/ergopay` | `createErgoPay({ onAddress, onTx, onError })`: sign in or pay with a phone; `drawQrCode` |
+| `mew-shared-ui/names` | Mew Names in lists and address fields |
+| `mew-shared-ui/prices` | ERG and token prices to show; `createPriceList` for lookups while drawing |
+| `mew-shared-ui/tier` | `loadMewTier(address)` |
+| `mew-shared-ui/tokenImages` | Token icons, placeholders, links to pictures on IPFS |
+| `mew-shared-ui/toast` | `showToast(html, ms, type)` in the page's `#customToast` |
+| `mew-shared-ui/helpers` | Number format, short addresses, hex, stores that survive a reload, a guard for address changes |
+
+Rules for this code:
+
+- The chain is read from chain.mewfinance.com only. It picks its own sources, so no other address belongs in a dApp.
+- A failed read is an error or `null`, never an empty list, a zero balance or tier 0.
+- A module never reads the dApp's own values while it loads: pass them in, or a function that returns them.
+- Amounts can exceed what a number holds. `parse` is the dApp's `json-bigint` parser.
+
+`names` needs `@fleet-sdk/core` in the dApp.
+
+```js
+import JSONbig from 'json-bigint-native';
+import { createExplorer } from 'mew-shared-ui/chain';
+import { createErgoWallet } from 'mew-shared-ui/wallet';
+
+export const { fetchBoxes, updateTempBoxes, getBlockHeight } = createExplorer({ parse: JSONbig.parse });
+
+export const { connectErgoWallet, reconnectErgoWallet, disconnectErgoWallet } = createErgoWallet(() => ({
+	selected: selected_wallet_ergo,
+	address: connected_wallet_address,
+	addresses: connected_wallet_addresses,
+	ready: wallet_init,
+	toast: showCustomToast
+}));
+```
+
+## Tests
+
+```sh
+npm install --ignore-scripts
+npm test
+```
