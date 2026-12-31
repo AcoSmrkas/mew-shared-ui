@@ -13,6 +13,8 @@
 	export let unsignedTx = undefined;
 	/** Per input who signs it (null for nobody), for a transaction ErgoPay can't work out itself. */
 	export let signers = undefined;
+	/** The code is on screen: the phone can sign from now on. */
+	export let onReady = undefined;
 	/** Gets the id of the sent transaction. */
 	export let onTx = undefined;
 	export let onBtnClick = undefined;
@@ -49,6 +51,7 @@
 		else ergopay.pay({ sender: get(address), unsignedTx, signers });
 	}
 	$: if (qr && $ergopay.link) drawQrCode(qr, $ergopay.link);
+	$: if (open && $ergopay.link) onReady?.();
 </script>
 
 <Window bind:open title="Ergopay" {onBtnClick}>
