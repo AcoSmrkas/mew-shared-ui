@@ -78,7 +78,7 @@ Plain JavaScript modules, each imported on its own. A fix here reaches a dApp wh
 | Module | What it does |
 |---|---|
 | `mew-shared-ui/chain` | Reads the chain through chain.mewfinance.com: `createExplorer({ parse })` for a wallet's spendable boxes, a contract's boxes, a transaction, a balance and the height; `createWalletClient` for the boxes alone |
-| `mew-shared-ui/wallet` | `createErgoWallet(app)`: connect, restore after a reload, disconnect. Extensions and ErgoPay |
+| `mew-shared-ui/wallet` | `createWallet(app)`: connect, restore after a reload, change address, disconnect. Nautilus, ErgoPay and Cardano wallets |
 | `mew-shared-ui/ergopay` | `createErgoPay({ onAddress, onTx, onError })`: sign in or pay with a phone; `drawQrCode` |
 | `mew-shared-ui/names` | Mew Names in lists and address fields |
 | `mew-shared-ui/prices` | ERG and token prices to show; `createPriceList` for lookups while drawing |
@@ -99,11 +99,11 @@ Rules for this code:
 ```js
 import JSONbig from 'json-bigint-native';
 import { createExplorer } from 'mew-shared-ui/chain';
-import { createErgoWallet } from 'mew-shared-ui/wallet';
+import { createWallet } from 'mew-shared-ui/wallet';
 
 export const { fetchBoxes, updateTempBoxes, getBlockHeight } = createExplorer({ parse: JSONbig.parse });
 
-export const { connectErgoWallet, reconnectErgoWallet, disconnectErgoWallet } = createErgoWallet(() => ({
+export const wallet = createWallet(() => ({
 	selected: selected_wallet_ergo,
 	address: connected_wallet_address,
 	addresses: connected_wallet_addresses,
@@ -111,6 +111,16 @@ export const { connectErgoWallet, reconnectErgoWallet, disconnectErgoWallet } = 
 	toast: showCustomToast
 }));
 ```
+
+The windows for it. They take their colours and buttons from the dApp:
+
+```svelte
+<WalletWindows {wallet} bind:choosing bind:changing />
+<ErgoPayWindow {wallet} bind:open {unsignedTx} onTx={(id) => ...} />
+```
+
+`choosing` shows the wallets, `changing` the addresses of the connected one, `cardano={['eternl', 'lace']}` adds a tab
+with Cardano wallets. The icons are the dApp's `static/wallets/*`. `Window` is the empty window under both.
 
 ## Tests
 
